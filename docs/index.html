@@ -1,15 +1,38 @@
 <!doctype html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AI Resume Analyzer</title>
-<style>body{font-family:system-ui,sans-serif;background:#0f172a;color:#e2e8f0;margin:0}main{max-width:860px;margin:auto;padding:40px 20px}textarea{width:100%;height:150px;margin:12px 0;padding:14px;border-radius:12px;border:1px solid #334155;background:#1e293b;color:#fff;box-sizing:border-box}button{background:#38bdf8;border:0;padding:13px 22px;border-radius:10px;font-weight:700;cursor:pointer}section{background:#1e293b;padding:20px;border-radius:14px;margin-top:20px}a{color:#38bdf8}</style></head>
-<body><main><h1>AI Resume Analyzer</h1><p>Compare your resume with a job description. Built by <a href="https://github.com/prasanth-hue">G Prashanth</a> · <a href="https://github.com/prasanth-hue/ai-resume-analyzer">Source code</a></p>
-<textarea id="resume" placeholder="Paste resume text"></textarea>
+<style>body{font-family:system-ui,sans-serif;background:#0f172a;color:#e2e8f0;margin:0}main{max-width:860px;margin:auto;padding:40px 20px}textarea{width:100%;height:140px;margin:12px 0;padding:14px;border-radius:12px;border:1px solid #334155;background:#1e293b;color:#fff;box-sizing:border-box}button{background:#38bdf8;border:0;padding:13px 22px;border-radius:10px;font-weight:700;cursor:pointer}section{background:#1e293b;padding:20px;border-radius:14px;margin-top:20px}a{color:#38bdf8}.upload{display:block;border:2px dashed #334155;border-radius:14px;padding:22px;text-align:center;margin:16px 0;cursor:pointer}.upload:hover{border-color:#38bdf8}#status{color:#7dd3fc}</style></head>
+<body><main><h1>AI Resume Analyzer</h1><p>Upload your resume PDF, paste a job description, and see your skill match. Built by <a href="https://github.com/prasanth-hue">G Prashanth</a> · <a href="https://github.com/prasanth-hue/ai-resume-analyzer">Source code</a></p>
+<label class="upload">📄 Click to upload resume PDF (or TXT)<br><small>Your file stays in your browser — nothing is uploaded to a server.</small>
+<input id="file" type="file" accept=".pdf,.txt" hidden></label>
+<p id="status"></p>
+<textarea id="resume" placeholder="Resume text will appear here after upload — or paste it manually"></textarea>
 <textarea id="jd" placeholder="Paste job description"></textarea>
 <button onclick="run()">Analyze Match</button><section id="out" hidden></section></main>
-<script>
+<script type="module">
+import * as pdfjsLib from 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.2.67/pdf.min.mjs';
+pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.2.67/pdf.worker.min.mjs';
+const fileInput=document.getElementById('file'),status=document.getElementById('status'),resumeBox=document.getElementById('resume');
+fileInput.addEventListener('change',async()=>{
+  const f=fileInput.files[0]; if(!f)return;
+  status.textContent='Reading '+f.name+' …';
+  try{
+    if(f.name.toLowerCase().endsWith('.pdf')){
+      const pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;
+      let text='';
+      for(let i=1;i<=pdf.numPages;i++){const page=await pdf.getPage(i);const tc=await page.getTextContent();text+=tc.items.map(it=>it.str).join(' ')+'\n';}
+      resumeBox.value=text.trim();
+    }else{resumeBox.value=await f.text();}
+    status.textContent='✅ '+f.name+' loaded ('+resumeBox.value.length+' characters). Now paste a job description and analyze.';
+  }catch(e){status.textContent='Could not read that file. Try another PDF or paste resume text.';}
+});
 const SKILLS=["python","javascript","typescript","java","c++","html","css","react","node.js","express","fastapi","flask","django","mongodb","mysql","postgresql","sqlite","git","github","docker","machine learning","deep learning","nlp","computer vision","data analytics","pandas","numpy","scikit-learn","tensorflow","pytorch","tailwind css","vite","rest api","api","sql","firebase","aws","azure","linux","data structures","algorithms","oop","jwt","authentication"];
 function extract(t){t=" "+t.toLowerCase().replace(/-/g," ")+" ";t=t.replace(/ js /g," javascript ").replace(/ node /g," node.js ").replace(/ ml /g," machine learning ");
 return SKILLS.filter(s=>new RegExp("(?<![a-z0-9+#.])"+s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"(?![a-z0-9+#])").test(t));}
-function run(){const r=new Set(extract(document.getElementById('resume').value)),j=new Set(extract(document.getElementById('jd').value));
+window.run=function(){const r=new Set(extract(resumeBox.value)),j=new Set(extract(document.getElementById('jd').value));
+if(!resumeBox.value.trim()){status.textContent='Upload your resume PDF first.';return;}
 const matched=[...r].filter(x=>j.has(x)),missing=[...j].filter(x=>!r.has(x)),extra=[...r].filter(x=>!j.has(x));
 const score=j.size?Math.round(100*matched.length/j.size):0;const o=document.getElementById('out');o.hidden=false;
-o.innerHTML=`<h2>${score}% match</h2><p><b>Matched:</b> ${matched.join(', ')||'None'}</p><p><b>Missing:</b> ${missing.join(', ')||'None'}</p><p><b>Extra strengths:</b> ${extra.join(', ')||'None'}</p>`;}
+const tips=[];if(missing.length)tips.push('Add proof of missing skills if you have them: '+missing.slice(0,6).join(', ')+'.');
+if(score<50)tips.push('Tailor your skills and project bullets to this job description.');
+if(score>=75)tips.push('Strong match — highlight matched skills near the top.');
+o.innerHTML=`<h2>${score}% match</h2><p><b>Matched:</b> ${matched.join(', ')||'None'}</p><p><b>Missing:</b> ${missing.join(', ')||'None'}</p><p><b>Extra strengths:</b> ${extra.join(', ')||'None'}</p><ul>${tips.map(t=>'<li>'+t+'</li>').join('')}</ul>`;};
 </script></body></html>
