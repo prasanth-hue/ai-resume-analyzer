@@ -1,0 +1,15 @@
+<!doctype html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AI Resume Analyzer</title>
+<style>body{font-family:system-ui,sans-serif;background:#0f172a;color:#e2e8f0;margin:0}main{max-width:860px;margin:auto;padding:40px 20px}textarea{width:100%;height:150px;margin:12px 0;padding:14px;border-radius:12px;border:1px solid #334155;background:#1e293b;color:#fff;box-sizing:border-box}button{background:#38bdf8;border:0;padding:13px 22px;border-radius:10px;font-weight:700;cursor:pointer}section{background:#1e293b;padding:20px;border-radius:14px;margin-top:20px}a{color:#38bdf8}</style></head>
+<body><main><h1>AI Resume Analyzer</h1><p>Compare your resume with a job description. Built by <a href="https://github.com/prasanth-hue">G Prashanth</a> · <a href="https://github.com/prasanth-hue/ai-resume-analyzer">Source code</a></p>
+<textarea id="resume" placeholder="Paste resume text"></textarea>
+<textarea id="jd" placeholder="Paste job description"></textarea>
+<button onclick="run()">Analyze Match</button><section id="out" hidden></section></main>
+<script>
+const SKILLS=["python","javascript","typescript","java","c++","html","css","react","node.js","express","fastapi","flask","django","mongodb","mysql","postgresql","sqlite","git","github","docker","machine learning","deep learning","nlp","computer vision","data analytics","pandas","numpy","scikit-learn","tensorflow","pytorch","tailwind css","vite","rest api","api","sql","firebase","aws","azure","linux","data structures","algorithms","oop","jwt","authentication"];
+function extract(t){t=" "+t.toLowerCase().replace(/-/g," ")+" ";t=t.replace(/ js /g," javascript ").replace(/ node /g," node.js ").replace(/ ml /g," machine learning ");
+return SKILLS.filter(s=>new RegExp("(?<![a-z0-9+#.])"+s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"(?![a-z0-9+#])").test(t));}
+function run(){const r=new Set(extract(document.getElementById('resume').value)),j=new Set(extract(document.getElementById('jd').value));
+const matched=[...r].filter(x=>j.has(x)),missing=[...j].filter(x=>!r.has(x)),extra=[...r].filter(x=>!j.has(x));
+const score=j.size?Math.round(100*matched.length/j.size):0;const o=document.getElementById('out');o.hidden=false;
+o.innerHTML=`<h2>${score}% match</h2><p><b>Matched:</b> ${matched.join(', ')||'None'}</p><p><b>Missing:</b> ${missing.join(', ')||'None'}</p><p><b>Extra strengths:</b> ${extra.join(', ')||'None'}</p>`;}
+</script></body></html>
